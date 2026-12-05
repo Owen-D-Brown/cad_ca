@@ -11,9 +11,9 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install dependencies
@@ -24,3 +24,26 @@ jobs:
       - name: Run tests
         run: |
           PYTHONPATH=src pytest -v
+
+      - name: Configure SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+
+      - name: Configure known hosts
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ vars.EC2_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Copy application to EC2 instance
+        run: |
+          scp -r src requirements.txt ${{ vars.EC2_USER }}@${{ vars.EC2_HOST }}:/opt/cad/
+
+      - name: Install production dependencies
+        run: |
+          ssh ${{ vars.EC2_USER }}@${{ vars.EC2_HOST }} "/opt/cad/venv/bin/pip install -r /opt/cad/requirements.txt"
+      - name: Restart systemd service
+        run: |
+          ssh ${{ vars.EC2_USER }}@${{ vars.EC2_HOST }} "sudo /usr/bin/systemctl restart cad.service"
+          
