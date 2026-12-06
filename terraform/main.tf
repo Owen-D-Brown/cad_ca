@@ -92,7 +92,9 @@ resource "aws_instance" "web" {
   user_data = templatefile("${path.module}/ec2_init_config.sh",
     {
       db_pass = var.db_pass,
-      db_host = aws_db_instance.db_instance.address
+      db_host = aws_db_instance.db_instance.address,
+      flask_secret_key = var.flask_secret_key
+
     })
   vpc_security_group_ids = [aws_security_group.web_sg.id]
   metadata_options {

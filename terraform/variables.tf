@@ -15,3 +15,8 @@ variable "db_pass" {
   type        = string
   sensitive   = true
 }
+
+variable "flask_secret_key" {
+  type      = string
+  sensitive = true
+}

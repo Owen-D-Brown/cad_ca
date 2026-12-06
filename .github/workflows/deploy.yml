@@ -26,6 +26,8 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run tests
+        env:
+          FLASK_SECRET_KEY: "ci-test-only-key"
         run: |
           PYTHONPATH=src pytest -v
 
@@ -59,6 +61,8 @@ jobs:
         env:
           TF_VAR_admin_ip: ${{ secrets.ADMIN_IP }}
           TF_VAR_ami: ${{ secrets.AMI }}
+          TF_VAR_db_pass: ${{ secrets.DB_PASS}}
+          TF_VAR_flask_secret_key: ${{ secrets.FLASK_SECRET_KEY}}
         working-directory: terraform
         run: |
           terraform apply -input=false -auto-approve -replace=aws_instance.web

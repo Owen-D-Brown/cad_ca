@@ -27,6 +27,7 @@ DB_HOST=${db_host}
 DB_NAME=cad
 DB_USER=cadrdsdb
 DB_PASSWORD=${db_pass}
+FLASK_SECRET_KEY=${flask_secret_key}
 EOF
 
 chown root:root /etc/cad/cad.env
