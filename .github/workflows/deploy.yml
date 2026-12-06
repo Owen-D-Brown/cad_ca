@@ -56,5 +56,6 @@ jobs:
         run: terraform init -input=false -backend-config=backend.hcl
 
       - name: Apply init
+        working-directory: terraform
         run: |
           terraform apply -input=false -auto-approve -replace=aws_instance.web
