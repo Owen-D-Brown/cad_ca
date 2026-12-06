@@ -51,6 +51,10 @@ jobs:
           use_lockfile = true
           EOF
 
-      - name: Deploy infra
+      - name: Init infra
         working-directory: terraform
         run: terraform init -input=false -backend-config=backend.hcl
+
+      - name: Apply init
+        run: |
+          terraform apply -input=false -auto-approve -replace=aws_instance.web
