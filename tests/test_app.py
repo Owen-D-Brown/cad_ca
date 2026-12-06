@@ -1,4 +1,4 @@
-from src.data_labeller.app import create_application
+from data_labeller.app import create_application
 
 def test_landing_page():
     app = create_application()
