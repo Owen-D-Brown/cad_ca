@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -25,25 +29,22 @@ jobs:
         run: |
           PYTHONPATH=src pytest -v
 
-      - name: Configure SSH
-        uses: webfactory/ssh-agent@v0.9.0
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          ssh-private-key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: eu-west-1
 
-      - name: Configure known hosts
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ vars.EC2_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
-          chmod 600 ~/.ssh/known_hosts
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
 
-      - name: Copy application to EC2 instance
-        run: |
-          scp -r src requirements.txt ${{ vars.EC2_USER }}@${{ vars.EC2_HOST }}:/opt/cad/
+      - name: Terraform initialise
+        working-directory: terraform
+        run: terraform init -input=false
 
-      - name: Install production dependencies
+      - name: Deploy infra
+        working-directory: terraform
         run: |
-          ssh ${{ vars.EC2_USER }}@${{ vars.EC2_HOST }} "/opt/cad/venv/bin/pip install -r /opt/cad/requirements.txt"
-      - name: Restart systemd service
-        run: |
-          ssh ${{ vars.EC2_USER }}@${{ vars.EC2_HOST }} "sudo /usr/bin/systemctl restart cad.service"
-          
+          terraform apply -input=false -auto-approve -replace=aws_instance.web
