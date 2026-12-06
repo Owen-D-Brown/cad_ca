@@ -46,7 +46,7 @@ jobs:
           cat > backend.hcl <<EOF
           bucket       = "${{ secrets.BUCKET_ID }}"
           key          = "cad/terraform.tfstate"
-          region       = "eu-east"
+          region       = "eu-east-1
           encrypt      = true
           use_lockfile = true
           EOF
