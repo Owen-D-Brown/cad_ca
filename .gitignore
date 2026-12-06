@@ -1,4 +1,3 @@
-terraform/*
 # Python
 __pycache__/
 *.py[cod]
@@ -24,13 +23,12 @@ env/
 .vscode/
 
 # Terraform
-**/.terraform/*
-*.tfstate
-*.tfstate.*
-*.tfstate.backup
-crash.log
-crash.*.log
-*.tfplan
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/terraform.tfvars
+terraform/backend.hcl
+terraform/*.tfplan
 
 # Python build artefacts
 build/

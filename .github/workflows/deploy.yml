@@ -40,11 +40,21 @@ jobs:
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v3
 
-      - name: Terraform initialise
-        working-directory: terraform
-        run: terraform init -input=false
-
-      - name: Deploy infra
+      - name: Configure Terraform backend
         working-directory: terraform
         run: |
-          terraform apply -input=false -auto-approve -replace=aws_instance.web
+          cat > backend.hcl <<EOF
+          bucket       = "${{ secrets.BUCKET_ID }}"
+          key          = "cad/terraform.tfstate"
+          region       = "eu-west-1"
+          encrypt      = true
+          use_lockfile = true
+          EOF
+
+      - name: Terraform initialise
+        working-directory: terraform
+        run: terraform init -input=false -backend-config=backend.hcl
+          - name: Deploy infra
+            working-directory: terraform
+            run: |
+              terraform apply -input=false -auto-approve -replace=aws_instance.web
