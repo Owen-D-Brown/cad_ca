@@ -56,6 +56,9 @@ jobs:
         run: terraform init -input=false -backend-config=backend.hcl
 
       - name: Apply init
+        env:
+          TF_VAR_admin_ip: ${{ secrets.ADMIN_IP }}
+          TF_VAR_ami: ${{ secrets.AMI }}
         working-directory: terraform
         run: |
           terraform apply -input=false -auto-approve -replace=aws_instance.web
