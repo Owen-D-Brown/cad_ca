@@ -71,5 +71,5 @@ jobs:
           TF_VAR_user_db_pass: ${{ secrets.USER_DB_PASS}}
         working-directory: terraform
         run: |
-          terraform destroy -input=false -auto-approve
-          terraform apply -input=false -auto-approve#
+          terraform destroy -input=false -auto-approve=true
+          terraform apply -input=false -auto-approve=true
