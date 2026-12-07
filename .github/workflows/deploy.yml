@@ -71,4 +71,4 @@ jobs:
           TF_VAR_user_db_pass: ${{ secrets.USER_DB_PASS}}
         working-directory: terraform
         run: |
-          terraform apply -input=false -auto-approve -replace=aws_instance.web
+          terraform apply -input=false -auto-approve 
