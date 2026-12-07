@@ -89,14 +89,13 @@ WHERE NOT EXISTS (
 
 GRANT CONNECT ON DATABASE cad TO cad_deploy;
 GRANT USAGE, CREATE ON SCHEMA public TO cad_deploy;
-cad_deploy;
 SQL
 
 cat > /etc/cad/cad.env <<'EOF'
 DB_HOST=${db_host}
 DB_NAME=cad
-DB_USER=cad_deploy
-DB_PASSWORD=${user_db_pass}
+USER_DB_NAME=cad_deploy
+USER_DB_PASSWORD=${user_db_pass}
 FLASK_SECRET_KEY=${flask_secret_key}
 EOF
 

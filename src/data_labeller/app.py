@@ -2,17 +2,33 @@ import os
 from authlib.integrations.flask_client import OAuth
 
 from dotenv import load_dotenv
+from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from flask import Flask, Blueprint, render_template, url_for, current_app
+from sqlalchemy import text
 
 blueprint = Blueprint("main", __name__)
 load_dotenv()
+db = SQLAlchemy()
 
 def create_application():
     app = Flask(__name__)
     app.secret_key = os.environ["FLASK_SECRET_KEY"]
     csrf = CSRFProtect()
     csrf.init_app(app)
+    from sqlalchemy import URL
+
+    database_url = URL.create(
+        drivername="postgresql+psycopg",
+        username=os.environ["USER_DB_NAME"],
+        password=os.environ["USER_DB_PASS"],
+        host=os.environ["DB_HOST"],
+        port=5432,
+        database=os.environ["DB_NAME"],
+        query={"connect_timeout": "5"}
+    )
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+    db.init_app(app)
 
     # OAUTH
 
@@ -30,9 +46,18 @@ def create_application():
     app.register_blueprint(blueprint)
     return app
 
+
 @blueprint.get("/")
 def get_landing_page():
-    return render_template("landing_page.html")
+    print("1. Route reached")
+
+    print("2. Attempting database query")
+
+    result = db.session.execute(text("SELECT 1"))
+    result_no = result.scalar()
+    #print(f"3. Database returned: {result.scalar()}")
+
+    return render_template("landing_page.html", scalar=result_no)
 
 @blueprint.get("/login")
 def get_login():
