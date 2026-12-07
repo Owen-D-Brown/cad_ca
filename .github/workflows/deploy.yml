@@ -66,8 +66,9 @@ jobs:
         env:
           TF_VAR_admin_ip: ${{ secrets.ADMIN_IP }}
           TF_VAR_ami: ${{ secrets.AMI }}
-          TF_VAR_db_pass: ${{ secrets.DB_PASS}}
+          TF_VAR_admin_db_pass: ${{ secrets.ADMIN_DB_PASS}}
           TF_VAR_flask_secret_key: ${{ secrets.FLASK_SECRET_KEY}}
+          TF_VAR_user_db_pass: ${{ secrets.USER_DB_PASS}}
         working-directory: terraform
         run: |
           terraform apply -input=false -auto-approve -replace=aws_instance.web

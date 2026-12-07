@@ -10,7 +10,7 @@ variable "ami" {
   sensitive   = true
 }
 
-variable "db_pass" {
+variable "admin_db_pass" {
   description = "postgres db password"
   type        = string
   sensitive   = true
@@ -18,5 +18,10 @@ variable "db_pass" {
 
 variable "flask_secret_key" {
   type      = string
+  sensitive = true
+}
+
+variable "user_db_pass" {
+  type = string
   sensitive = true
 }

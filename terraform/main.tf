@@ -91,9 +91,10 @@ resource "aws_instance" "web" {
   key_name      = "vockey"
   user_data = templatefile("${path.module}/ec2_init_config.sh",
     {
-      db_pass = var.db_pass,
+      admin_db_pass = var.admin_db_pass,
       db_host = aws_db_instance.db_instance.address,
-      flask_secret_key = var.flask_secret_key
+      flask_secret_key = var.flask_secret_key,
+      user_db_pass = var.user_db_pass
 
     })
   vpc_security_group_ids = [aws_security_group.web_sg.id]
@@ -111,7 +112,7 @@ resource "aws_db_instance" "db_instance" {
   multi_az               = false
   identifier             = "cad-rds-db-instance"
   username               = "cadrdsdb"
-  password               = var.db_pass
+  password               = var.admin_db_pass
   instance_class         = "db.t3.micro"
   allocated_storage      = 20
   storage_type           = "gp3"
@@ -134,7 +135,7 @@ resource "aws_secretsmanager_secret_version" "db_creds" {
 
   secret_string = jsonencode({
     username = "cadrdsdb"
-    password = var.db_pass
+    password = var.admin_db_pass
     host     = aws_db_instance.db_instance.address
     database = "cad"
   })
