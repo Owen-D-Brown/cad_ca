@@ -31,6 +31,8 @@ jobs:
           COGNITO_CLIENT_ID: "ci-test-client"
           COGNITO_CLIENT_SECRET: "ci-test-secret"
           COGNITO_DISCOVERY_URL: "https://invalid.url"
+          COGNITO_ISSUER: "https://invalid.url"
+          COGNITO_DOMAIN: "https://invalid.url"
         run: |
           PYTHONPATH=src pytest -v
 
