@@ -35,6 +35,7 @@ jobs:
           COGNITO_DISCOVERY_URL: "https://invalid.url"
           COGNITO_ISSUER: "https://invalid.url"
           COGNITO_DOMAIN: "https://invalid.url"
+          USER_DB_NAME: "cad_deploy"
         run: |
           PYTHONPATH=src pytest -v
 
