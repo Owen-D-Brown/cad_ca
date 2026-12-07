@@ -31,7 +31,7 @@ def create_application():
     db.init_app(app)
 
     # OAUTH
-
+    """
     oauth = OAuth(app)
     oauth.register(
         name="cognito",
@@ -43,6 +43,7 @@ def create_application():
         }
     )
     app.extensions["oauth"] = oauth
+    """
     app.register_blueprint(blueprint)
     return app
 
@@ -61,9 +62,10 @@ def get_landing_page():
 
 @blueprint.get("/login")
 def get_login():
-    redirect_uri = url_for("main.auth_callback", _external=True)
-    return current_app.extensions["oauth"].cognito.authorize_redirect(redirect_uri)
-
+    #redirect_uri = url_for("main.auth_callback", _external=True)
+    #return current_app.extensions["oauth"].cognito.authorize_redirect(redirect_uri)
+    pass
+"""
 @blueprint.get("/auth/callback")
 def auth_callback():
     token = current_app.extensions["oauth"].cognito.authorize_access_token()
@@ -73,5 +75,6 @@ def auth_callback():
         "email": user_info.get("email"),
         "email_verified": user_info.get("email_verified")
     }
+"""
 if __name__ == "__main__":
     create_application().run(debug=False)

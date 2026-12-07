@@ -129,7 +129,7 @@ resource "aws_db_instance" "db_instance" {
   storage_encrypted       = true
   backup_retention_period = 1
 }
-
+/*
 resource "aws_secretsmanager_secret" "db_creds" {
   name = "cad/db-creds"
 }
@@ -185,4 +185,4 @@ resource "aws_iam_instance_profile" "ec2_secrets" {
   name = "cad-ec2-secrets-profile"
   role = aws_iam_role.ec2_secrets_role.name
 }
-*/
+
