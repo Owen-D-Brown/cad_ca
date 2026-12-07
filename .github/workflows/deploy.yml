@@ -28,6 +28,9 @@ jobs:
       - name: Run tests
         env:
           FLASK_SECRET_KEY: "ci-test-only-key"
+          COGNITO_CLIENT_ID: "ci-test-client"
+          COGNITO_CLIENT_SECRET: "ci-test-secret"
+          COGNITO_DISCOVERY_URL: "https://invalid.url"
         run: |
           PYTHONPATH=src pytest -v
 
