@@ -105,11 +105,14 @@ chmod 600 /etc/cad/cad.env
 chown root:cad-deploy /etc/cad
 chmod 750 /etc/cad
 
+mkdir -p /var/log/cad
+chown cad-deploy:cad-deploy /var/log/cad
+
 # Launch the server and app
 sudo -u cad-deploy bash -c '
   set -a
   source /etc/cad/cad.env
   set +a
 
-  exec /opt/cad/venv/bin/gunicorn --workers 2 --pythonpath /opt/cad/src --bind 127.0.0.1:8000 "data_labeller.app:create_application"
+  exec /opt/cad/venv/bin/gunicorn --workers 2 --access-logfile /var/log/cad/access.log --error-logfile /var/log/cad/error.log --capture-output --pythonpath /opt/cad/src --bind 127.0.0.1:8008 "data_labeller.app:create_application()"
 '

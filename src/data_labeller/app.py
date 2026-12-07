@@ -21,7 +21,7 @@ def create_application():
     database_url = URL.create(
         drivername="postgresql+psycopg",
         username=os.environ["USER_DB_NAME"],
-        password=os.environ["USER_DB_PASS"],
+        password=os.environ["USER_DB_PASSWORD"],
         host=os.environ["DB_HOST"],
         port=5432,
         database=os.environ["DB_NAME"],
