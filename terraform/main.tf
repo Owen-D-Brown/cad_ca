@@ -146,7 +146,7 @@ resource "aws_secretsmanager_secret_version" "db_creds" {
 }
 
 # IAM Policy
-/*
+
 resource "aws_iam_policy" "read_db_creds" {
   name        = "cad-read-db-secret"
   description = "Allow EC2 to get RDS Creds"
@@ -185,4 +185,4 @@ resource "aws_iam_instance_profile" "ec2_secrets" {
   name = "cad-ec2-secrets-profile"
   role = aws_iam_role.ec2_secrets_role.name
 }
-
+*/
