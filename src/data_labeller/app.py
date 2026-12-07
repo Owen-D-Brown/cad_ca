@@ -46,7 +46,7 @@ def create_application():
     app.register_blueprint(blueprint)
     return app
 
-
+# test
 @blueprint.get("/")
 def get_landing_page():
     print("1. Route reached")
