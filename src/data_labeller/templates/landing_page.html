@@ -2,9 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <title>CAD</title>
 </head>
 <body>
-    <h1>{{scalar}}</h1>
+    <h1>DB: {{ scalar }}</h1>
+    <p>Logged in: {{ user is not none }}</p>
+    {% if user %}
+        <p>{{ user.email }}</p>
+        <a href="{{ url_for('main.logout') }}">Logout</a>
+    {% else %}
+        <a href="{{ url_for('main.get_login') }}">Login</a>
+    {% endif %}
 </body>
 </html>

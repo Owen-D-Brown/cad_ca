@@ -1,10 +1,10 @@
 import os
 from authlib.integrations.flask_client import OAuth
-
+from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
-from flask import Flask, Blueprint, render_template, url_for, current_app
+from flask import Flask, Blueprint, render_template, url_for, current_app, redirect, session
 from sqlalchemy import text
 
 blueprint = Blueprint("main", __name__)
@@ -31,7 +31,7 @@ def create_application():
     db.init_app(app)
 
     # OAUTH
-    """
+
     oauth = OAuth(app)
     oauth.register(
         name="cognito",
@@ -43,38 +43,41 @@ def create_application():
         }
     )
     app.extensions["oauth"] = oauth
-    """
+
+    #app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
+    app.config["SESSION_COOKIE_SECURE"] = True
+
     app.register_blueprint(blueprint)
     return app
 
-# test
 @blueprint.get("/")
 def get_landing_page():
-    print("1. Route reached")
+    result_no = db.session.execute(text("SELECT 1")).scalar()
+    return render_template(
+        "landing_page.html",
+        scalar=result_no,
+        user=session.get("user"),
+    )
 
-    print("2. Attempting database query")
-
-    result = db.session.execute(text("SELECT 1"))
-    result_no = result.scalar()
-    #print(f"3. Database returned: {result.scalar()}")
-
-    return render_template("landing_page.html", scalar=result_no)
 
 @blueprint.get("/login")
 def get_login():
-    #redirect_uri = url_for("main.auth_callback", _external=True)
-    #return current_app.extensions["oauth"].cognito.authorize_redirect(redirect_uri)
-    pass
-"""
+    redirect_uri = url_for("main.auth_callback", _external=True)
+    return current_app.extensions["oauth"].cognito.authorize_redirect(redirect_uri)
+
+
 @blueprint.get("/auth/callback")
 def auth_callback():
     token = current_app.extensions["oauth"].cognito.authorize_access_token()
-    user_info = token["userinfo"]
-    return {
-        "sub": user_info["sub"],
-        "email": user_info.get("email"),
-        "email_verified": user_info.get("email_verified")
-    }
-"""
+    session["user"] = token["userinfo"]
+    return redirect(url_for("main.get_landing_page"))
+
+
+@blueprint.get("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("main.get_landing_page"))
+
+
 if __name__ == "__main__":
     create_application().run(debug=False)

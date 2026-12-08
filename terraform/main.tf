@@ -19,25 +19,17 @@ resource "aws_security_group" "web_sg" {
     cidr_blocks = [var.admin_ip]
   }
   ingress {
-    description = "HTTP Access"
-    from_port   = 80
-    to_port     = 80
+    description = "HTTPS Access"
+    from_port   = 443
+    to_port     = 443
     protocol    = "tcp"
     cidr_blocks = [var.admin_ip]
   }
-
 }
 
-resource "aws_security_group" "db_sg" {
-  name        = "cad-db-sg"
-  description = "Allow Postgres access from EC2"
-  vpc_id      = data.aws_vpc.default.id
-
-
-}
+# EC2 Rule for outbound HTTPs
 resource "aws_vpc_security_group_egress_rule" "https" {
   security_group_id = aws_security_group.web_sg.id
-
   description = "Allow outbound HTTPS"
   ip_protocol = "tcp"
   from_port   = 443
@@ -45,7 +37,14 @@ resource "aws_vpc_security_group_egress_rule" "https" {
   cidr_ipv4   = "0.0.0.0/0"
 }
 
+# Database security group.
+resource "aws_security_group" "db_sg" {
+  name        = "cad-db-sg"
+  description = "Allow Postgres access from EC2"
+  vpc_id      = data.aws_vpc.default.id
+}
 
+# Letting the DB talk to EC2
 resource "aws_vpc_security_group_ingress_rule" "postgres-from-ec2" {
   ip_protocol                  = "tcp"
   security_group_id            = aws_security_group.db_sg.id
@@ -55,6 +54,7 @@ resource "aws_vpc_security_group_ingress_rule" "postgres-from-ec2" {
 
 }
 
+# Letting EC2 talk to RDS
 resource "aws_vpc_security_group_egress_rule" "postgres-to-rds" {
   ip_protocol                  = "tcp"
   security_group_id            = aws_security_group.web_sg.id
@@ -86,10 +86,12 @@ resource "aws_db_subnet_group" "cad" {
   }
 }
 
+
+
 # Instances
 
 # EC2 Instance
-resource "aws_instance" "web" {
+resource "aws_instance" "ec2-web-server" {
   ami           = var.ami
   instance_type = "t3.micro"
   key_name      = "vockey"
@@ -98,8 +100,13 @@ resource "aws_instance" "web" {
       admin_db_pass = var.admin_db_pass,
       db_host = aws_db_instance.db_instance.address,
       flask_secret_key = var.flask_secret_key,
-      user_db_pass = var.user_db_pass
+      user_db_pass = var.user_db_pass,
 
+      # At resource creation time - no secrets
+      cognito_client_id = aws_cognito_user_pool_client.cad-user-pool-client.id,
+      cognito_client_secret = aws_cognito_user_pool_client.cad-user-pool-client.client_secret,
+      cognito_user_pool_id = aws_cognito_user_pool.cad-user-pool.id,
+      eip = aws_eip.ec2-ip.public_ip
     })
   vpc_security_group_ids = [aws_security_group.web_sg.id]
   metadata_options {
@@ -128,6 +135,65 @@ resource "aws_db_instance" "db_instance" {
   publicly_accessible     = false
   storage_encrypted       = true
   backup_retention_period = 1
+}
+
+resource "aws_eip" "ec2-ip" {
+  domain="vpc"
+}
+
+resource "aws_eip_association" "ec2-ip" {
+  instance_id = aws_instance.ec2-web-server.id
+  allocation_id = aws_eip.ec2-ip.id
+}
+# Cognito
+
+# User Pool
+
+resource "aws_cognito_user_pool" "cad-user-pool" {
+  name = "cad-users"
+
+  username_attributes = ["email"]
+
+  auto_verified_attributes = ["email"]
+
+  password_policy {
+    minimum_length = 12
+    require_lowercase = true
+    require_uppercase = true
+    require_numbers = true
+    require_symbols = true
+  }
+}
+
+# App Client
+
+resource "aws_cognito_user_pool_client" "cad-user-pool-client" {
+  name         = "cad-user-pool-client"
+  user_pool_id = aws_cognito_user_pool.cad-user-pool.id
+  generate_secret = true
+
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows = ["code"]
+  allowed_oauth_scopes = [
+    "openid",
+    "email",
+    "profile"
+  ]
+
+  supported_identity_providers = ["COGNITO"]
+
+  callback_urls = [
+    "https://${aws_eip.ec2-ip.public_ip}/auth/callback"
+  ]
+
+  logout_urls = [
+    "https://${aws_eip.ec2-ip.public_ip}/"
+  ]
+}
+
+resource "aws_cognito_user_pool_domain" "cad-user-pool-domain" {
+  domain       = "cad-auth-domain"
+  user_pool_id = aws_cognito_user_pool.cad-user-pool.id
 }
 /*
 resource "aws_secretsmanager_secret" "db_creds" {

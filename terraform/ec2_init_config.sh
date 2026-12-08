@@ -47,6 +47,14 @@ sudo -u cad-deploy /opt/cad/venv/bin/pip install -r /opt/cad/requirements.txt
 # sed out the default server that conflicts on port 80
 sed -i 's/^        listen       80;/#        listen       80;/' /etc/nginx/nginx.conf
 sed -i 's/^        listen       \[::\]:80;/#        listen       [::]:80;/' /etc/nginx/nginx.conf
+
+setsebool -P httpd_can_network_connect on
+
+mkdir -p /etc/cad/tls
+openssl req -x509 -nodes -newkey rsa:2048 -days 365 \
+  -keyout /etc/cad/tls/key.pem -out /etc/cad/tls/cert.pem \
+  -subj   "/CN=${eip}" -addext "subjectAltName=IP:${eip}"
+
 # Configure Nginx
 cp /opt/cad/server_configs/cad.conf /etc/nginx/conf.d/cad.conf
 
@@ -97,7 +105,13 @@ DB_NAME=cad
 USER_DB_NAME=cad_deploy
 USER_DB_PASSWORD=${user_db_pass}
 FLASK_SECRET_KEY=${flask_secret_key}
+COGNITO_CLIENT_ID=${cognito_client_id}
+COGNITO_CLIENT_SECRET=${cognito_client_secret}
+COGNITO_USER_POOL_ID=${cognito_user_pool_id}
+COGNITO_ISSUER=https://cognito-idp.us-east-1.amazonaws.com/${cognito_user_pool_id}
 EOF
+
+
 
 chown cad-deploy:cad-deploy /etc/cad/cad.env
 chmod 600 /etc/cad/cad.env
