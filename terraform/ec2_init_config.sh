@@ -99,6 +99,9 @@ GRANT CONNECT ON DATABASE cad TO cad_deploy;
 GRANT USAGE, CREATE ON SCHEMA public TO cad_deploy;
 SQL
 
+sudo -u cad-deploy mkdir -p /opt/cad/models/bert-base-ner
+
+
 cat > /etc/cad/cad.env <<'EOF'
 DB_HOST=${db_host}
 DB_NAME=cad
@@ -109,6 +112,7 @@ COGNITO_CLIENT_ID=${cognito_client_id}
 COGNITO_CLIENT_SECRET=${cognito_client_secret}
 COGNITO_USER_POOL_ID=${cognito_user_pool_id}
 COGNITO_ISSUER=https://cognito-idp.us-east-1.amazonaws.com/${cognito_user_pool_id}
+MODEL_PATH=/opt/cad/models/bert-base-ner
 EOF
 
 
@@ -128,5 +132,5 @@ sudo -u cad-deploy bash -c '
   source /etc/cad/cad.env
   set +a
 
-  exec /opt/cad/venv/bin/gunicorn --workers 2 --access-logfile /var/log/cad/access.log --error-logfile /var/log/cad/error.log --capture-output --pythonpath /opt/cad/src --bind 127.0.0.1:8008 "data_labeller.app:create_application()"
+  exec /opt/cad/venv/bin/gunicorn --workers 1 --access-logfile /var/log/cad/access.log --error-logfile /var/log/cad/error.log --capture-output --pythonpath /opt/cad/src --bind 127.0.0.1:8008 "data_labeller.app:create_application() --timeout 300"
 '

@@ -1,21 +1,28 @@
 import os
+from functools import reduce
+
 from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
-from flask import Flask, Blueprint, render_template, url_for, current_app, redirect, session
+from flask import Flask, Blueprint, render_template, url_for, current_app, redirect, session, request, abort
 from sqlalchemy import text
+from data_labeller.db import db
+from data_labeller.ner.download_model import download_ner_model
+from data_labeller.repositories.postgres_dao import create_tables, get_or_create_user, DbStatus, save_project, \
+    get_projects
 
 blueprint = Blueprint("main", __name__)
 load_dotenv()
-db = SQLAlchemy()
 
 def create_application():
     app = Flask(__name__)
     app.secret_key = os.environ["FLASK_SECRET_KEY"]
+    app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
     csrf = CSRFProtect()
     csrf.init_app(app)
+    download_ner_model()
     from sqlalchemy import URL
 
     database_url = URL.create(
@@ -30,7 +37,7 @@ def create_application():
     app.config["SQLALCHEMY_DATABASE_URI"] = database_url
     db.init_app(app)
 
-    # OAUTH
+    create_tables(app)
 
     oauth = OAuth(app)
     oauth.register(
@@ -44,8 +51,11 @@ def create_application():
     )
     app.extensions["oauth"] = oauth
 
-    #app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
-    app.config["SESSION_COOKIE_SECURE"] = True
+    # Configure HTTPs trust for the ngninx proxy.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)
+
+    # True for prod
+    app.config["SESSION_COOKIE_SECURE"] = False
 
     app.register_blueprint(blueprint)
     return app
@@ -69,8 +79,29 @@ def get_login():
 @blueprint.get("/auth/callback")
 def auth_callback():
     token = current_app.extensions["oauth"].cognito.authorize_access_token()
-    session["user"] = token["userinfo"]
-    return redirect(url_for("main.get_landing_page"))
+    userinfo = token["userinfo"]
+
+    result = get_or_create_user(userinfo["sub"])
+    if result.status is DbStatus.FAILED or result.user is None:
+        return "Please log in again.", 500
+
+    session["user_id"] = result.user.id
+    session["user"] = {
+        "email": userinfo.get("email"),
+        "name": userinfo.get("name")
+    }
+
+    return redirect(url_for("main.get_user_page"))
+
+@blueprint.get("/user")
+def get_user_page():
+    user = session.get("user")
+    user_id = session.get("user_id")
+    if user is None or user_id is None:
+        return redirect(url_for("main.get_login"))
+
+    projects = get_projects(user_id)
+    return render_template("user_page.html", user=user, projects=projects)
 
 
 @blueprint.get("/logout")
@@ -78,6 +109,38 @@ def logout():
     session.clear()
     return redirect(url_for("main.get_landing_page"))
 
+@blueprint.post("/upload")
+def upload_project():
+
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return redirect(url_for("main.get_login"))
+
+    file = request.files.get("file")
+
+    if file is None:
+        abort(400)
+
+    if not file.filename.lower().endswith(".txt"):
+        abort(400)
+
+    raw = file.read(1024 * 1024 + 1)
+    try:
+        content = raw.decode("utf-8")
+
+    except UnicodeDecodeError:
+        abort(400)
+
+    result = save_project(user_id, content)
+    if result.status is DbStatus.FAILED:
+        return "upload failed", 500
+
+    return redirect(url_for("main.get_user_page"))
+
+@blueprint.app_errorhandler(413)
+def too_large(error):
+    pass
 
 if __name__ == "__main__":
     create_application().run(debug=False)

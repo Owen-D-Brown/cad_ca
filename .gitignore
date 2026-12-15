@@ -39,3 +39,5 @@ dist/
 Thumbs.db
 
 *.iml
+
+**/ner/models
