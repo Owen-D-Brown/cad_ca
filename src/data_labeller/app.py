@@ -1,5 +1,4 @@
 import os
-from functools import reduce
 
 from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
