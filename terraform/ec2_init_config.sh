@@ -132,5 +132,5 @@ sudo -u cad-deploy bash -c '
   source /etc/cad/cad.env
   set +a
 
-  exec /opt/cad/venv/bin/gunicorn --workers 1 --access-logfile /var/log/cad/access.log --error-logfile /var/log/cad/error.log --capture-output --pythonpath /opt/cad/src --bind 127.0.0.1:8008 "data_labeller.app:create_application() --timeout 300"
+  exec /opt/cad/venv/bin/gunicorn --timeout 300 --workers 1 --access-logfile /var/log/cad/access.log --error-logfile /var/log/cad/error.log --capture-output --pythonpath /opt/cad/src --bind 127.0.0.1:8008 "data_labeller.app:create_application()"
 '
