@@ -3,7 +3,6 @@ import os
 from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
-from flask_sqlalchemy import SQLAlchemy
 from flask_wtf.csrf import CSRFProtect
 from flask import Flask, Blueprint, render_template, url_for, current_app, redirect, session, request, abort
 from sqlalchemy import text
