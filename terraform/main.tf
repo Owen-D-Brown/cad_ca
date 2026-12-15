@@ -93,7 +93,7 @@ resource "aws_db_subnet_group" "cad" {
 # EC2 Instance
 resource "aws_instance" "ec2-web-server" {
   ami           = var.ami
-  instance_type = "t3.micro"
+  instance_type = "t3.medium"
   key_name      = "vockey"
   user_data = templatefile("${path.module}/ec2_init_config.sh",
     {

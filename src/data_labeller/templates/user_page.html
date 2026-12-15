@@ -30,8 +30,12 @@
     <div class="list-group shadow-sm">
         {% for project in projects %}
         <div class="list-group-item">
-            <div class="d-flex justify-content-between">
+            <div class="d-flex justify-content-between align-items-center">
                 <span>{{ project.content }}</span>
+                <a class="btn btn-sm btn-outline-primary"
+                   href="{{ url_for('main.view_project', project_id=project.id) }}">
+                    View project
+                </a>
             </div>
         </div>
         {% endfor %}

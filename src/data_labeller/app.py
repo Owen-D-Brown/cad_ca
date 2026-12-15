@@ -8,8 +8,9 @@ from flask import Flask, Blueprint, render_template, url_for, current_app, redir
 from sqlalchemy import text
 from data_labeller.db import db
 from data_labeller.ner.download_model import download_ner_model
+from data_labeller.ner.process_projects import load_ner, predict
 from data_labeller.repositories.postgres_dao import create_tables, get_or_create_user, DbStatus, save_project, \
-    get_projects
+    get_projects, get_project
 
 blueprint = Blueprint("main", __name__)
 load_dotenv()
@@ -21,6 +22,7 @@ def create_application():
     csrf = CSRFProtect()
     csrf.init_app(app)
     download_ner_model()
+    load_ner()
     from sqlalchemy import URL
 
     database_url = URL.create(
@@ -107,6 +109,21 @@ def logout():
     session.clear()
     return redirect(url_for("main.get_landing_page"))
 
+@blueprint.get("/projects/<int:project_id>")
+def view_project(project_id):
+    user = session.get("user")
+    user_id = session.get("user_id")
+
+    if user is None or user_id is None:
+        return redirect(url_for("main.get_login"))
+
+    project = get_project(user_id, project_id)
+
+    if project is None:
+        abort(404)
+
+    return render_template("view_project.html", user=user, project=project)
+
 @blueprint.post("/upload")
 def upload_project():
 
@@ -129,8 +146,8 @@ def upload_project():
 
     except UnicodeDecodeError:
         abort(400)
-
-    result = save_project(user_id, content)
+    labels = predict(content)
+    result = save_project(user_id, content, labels)
     if result.status is DbStatus.FAILED:
         return "upload failed", 500
 

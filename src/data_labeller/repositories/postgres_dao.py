@@ -78,20 +78,20 @@ def get_or_create_user(cognito_sub: str) -> DbResult:
     try:
         db.session.add(user)
         db.session.commit()
-    except IntegrityError | SQLAlchemyError:
+    except SQLAlchemyError:
         db.session.rollback()
         return DbResult(status=DbStatus.FAILED, error="An issue has occured")
 
     user = db.session.scalar(select(User).where(User.cognito_sub == cognito_sub))
     return DbResult(status=DbStatus.SUCCESS, user = user)
 
-def save_project(user_id: int, content: str):
-    project = Project(user_id=user_id, content=content)
+def save_project(user_id: int, content: str, labels: list[dict]):
+    project = Project(user_id=user_id, content=content, potential_labels=labels, processed=True)
     try:
         db.session.add(project)
         db.session.commit()
         return DbResult(status=DbStatus.SUCCESS, project=project)
-    except IntegrityError | SQLAlchemyError:
+    except SQLAlchemyError:
         db.session.rollback()
         return DbResult(status=DbStatus.FAILED, error="An error has occured please try again later.")
 
@@ -101,3 +101,11 @@ def get_projects(user_id: int) -> list[Project]:
         .where(Project.user_id == user_id)
         .order_by(Project.id.desc())
     ).all()
+
+def get_project(user_id: int, project_id: int) -> Project | None:
+    return db.session.scalar(
+        select(Project).where(
+            Project.id == project_id,
+            Project.user_id == user_id,
+            )
+    )
