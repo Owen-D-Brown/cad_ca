@@ -23,7 +23,7 @@ def upload(page, pw_server, text):
     expect(page).to_have_url(f"{pw_server}/user")
 
 
-def test_rescan_replaces_predicted_labels(page, pw_server):
+def test_req_06_1_01(page, pw_server):
     login(page, pw_server)
     upload(page, pw_server, "Barack Obama visited London.")
     page.get_by_role("link", name="View project").first.click()

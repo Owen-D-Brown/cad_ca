@@ -14,7 +14,8 @@ def login(page, pw_server):
     expect(page).to_have_url(f"{pw_server}/user")
 
 
-def test_logout_redirects_to_landing_page(page, pw_server):
+# Able to logout successfully
+def test_req_03_1_01(page, pw_server):
     login(page, pw_server)
 
     page.get_by_role("link", name="Logout").click()
@@ -22,7 +23,8 @@ def test_logout_redirects_to_landing_page(page, pw_server):
     expect(page).to_have_url(f"{pw_server}/")
     expect(page.get_by_role("link", name="Login", exact=True)).to_be_visible()
 
-def test_logout_blocks_authenticated_resources(page, pw_server):
+# Unable to access resources after logout
+def test_req_03_2_01(page, pw_server):
     login(page, pw_server)
 
     page.get_by_role("link", name="Logout").click()

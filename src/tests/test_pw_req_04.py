@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from playwright.sync_api import expect
 
 USERNAME = "testingaccount"
@@ -23,28 +25,20 @@ def upload(page, pw_server, name, data):
         page.get_by_role("button", name="Upload", exact=True).click()
     return resp.value.status
 
-
-def test_upload_rejects_over_1mib(page, pw_server):
+# Refuse files over 1MiB
+def test_req_04_1_01(page, pw_server):
     login(page, pw_server)
     assert upload(page, pw_server, "big.txt", b"a" * (1024 * 1024 + 1)) == 413
 
 
-def test_upload_rejects_non_txt(page, pw_server):
+def test_req_04_2_01(page, pw_server):
     login(page, pw_server)
     assert upload(page, pw_server, "notes.pdf", b"hello") == 400
 
-
-def test_upload_saves_and_displays_document(page, pw_server):
+def test_req_04_3_01(page, pw_server):
     login(page, pw_server)
-    upload(page, pw_server, "sample.txt", b"The cat sat on the mat.")
+    content = f"The cat sat on the mat. {uuid4().hex}"
+    upload(page, pw_server, "sample.txt", content.encode())
 
     expect(page).to_have_url(f"{pw_server}/user")
-    expect(page.get_by_text("The cat sat on the mat.")).to_be_visible()
-
-# REQ-05
-def test_view_text_from_profile_page(page, pw_server):
-    login(page, pw_server)
-    upload(page, pw_server, "view.txt", b"Viewing this text")
-
-    page.get_by_role("link", name="View project").first.click()
-    expect(page.locator("#project-text")).to_have_text("Viewing this text")
+    expect(page.get_by_text(content)).to_be_visible()

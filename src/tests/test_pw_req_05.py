@@ -28,7 +28,7 @@ def open_new_project(page, pw_server, text):
     page.get_by_role("link", name="View project").first.click()
 
 
-def test_confirm_predicted_label(page, pw_server):
+def test_req_05_1_01(page, pw_server):
     login(page, pw_server)
     open_new_project(page, pw_server, "Barack Obama visited London.")
 
@@ -41,7 +41,7 @@ def test_confirm_predicted_label(page, pw_server):
     expect(confirmed.get_by_text(name, exact=True)).to_be_visible()
 
 
-def test_delete_confirmed_label(page, pw_server):
+def test_req_05_2_01(page, pw_server):
     login(page, pw_server)
     open_new_project(page, pw_server, "Barack Obama visited London.")
 

@@ -5,7 +5,7 @@ USERNAME = "testingaccount"
 PASSWORD = "SecurePassword123!"
 
 
-def test_login_success_lands_on_user_page(page, pw_server):
+def test_req_02_1_01(page, pw_server):
     page.goto(f"{pw_server}/login")
     page.get_by_label("Username").fill(USERNAME)
     page.get_by_role("button", name="Next").click()
@@ -17,7 +17,7 @@ def test_login_success_lands_on_user_page(page, pw_server):
     expect(page.get_by_role("link", name="Logout")).to_be_visible()
 
 
-def test_login_wrong_password_stays_on_cognito(page, pw_server):
+def test_req_02_2_01(page, pw_server):
     page.goto(f"{pw_server}/login")
     page.get_by_label("Username").fill(USERNAME)
     page.get_by_role("button", name="Next").click()
