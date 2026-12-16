@@ -10,7 +10,8 @@ from data_labeller.db import db
 from data_labeller.ner.download_model import download_ner_model
 from data_labeller.ner.process_projects import load_ner, predict
 from data_labeller.repositories.postgres_dao import create_tables, get_or_create_user, DbStatus, save_project, \
-    get_projects, get_project
+    get_projects, get_project, confirm_project_label, delete_project_label, update_potential_labels, \
+    delete_project_record
 
 blueprint = Blueprint("main", __name__)
 load_dotenv()
@@ -56,7 +57,7 @@ def create_application():
 
     # True for prod
     app.config["SESSION_COOKIE_SECURE"] = False
-
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.register_blueprint(blueprint)
     return app
 
@@ -123,6 +124,58 @@ def view_project(project_id):
         abort(404)
 
     return render_template("view_project.html", user=user, project=project)
+
+@blueprint.post("/projects/<int:project_id>/labels/<int:label_index>/confirm")
+def confirm_label(project_id, label_index):
+    user_id = session.get("user_id")
+    user = session.get("user")
+
+    if user_id is None or user is None:
+        return redirect(url_for("main.get_login"))
+
+    result = confirm_project_label(user_id, project_id, label_index)
+
+    if result.status is DbStatus.FAILED:
+        return "an error has occured", 500
+
+    return redirect(url_for("main.view_project", project_id=project_id))
+
+@blueprint.post("/rescan_project/<int:project_id>")
+def rescan_project(project_id):
+    content = get_project(session.get("user_id"), project_id).content
+    labels = predict(content)
+    user_id = session.get("user_id")
+    result = update_potential_labels(user_id, project_id, labels)
+    if result.status is DbStatus.FAILED:
+        return "an error has occured", 500
+    return redirect(url_for("main.view_project", project_id=project_id))
+
+
+@blueprint.post("/projects/<int:project_id>/delete")
+def delete_project(project_id):
+    user = session.get("user")
+    user_id = session.get("user_id")
+
+    result = delete_project_record(user_id, project_id)
+    if result.status is DbStatus.FAILED:
+        return "an error has occurred"
+    return redirect(url_for("main.get_user_page"))
+
+@blueprint.post("/projects/<int:project_id>/labels/<int:label_index>/delete")
+def delete_label(project_id, label_index):
+    user_id = session.get("user_id")
+    user = session.get("user")
+
+    if user_id is None or user is None:
+        return redirect(url_for("main.get_login"))
+
+    result = delete_project_label(user_id, project_id, label_index)
+
+
+    if result.status is DbStatus.FAILED:
+        return "an error has occured", 500
+
+    return redirect(url_for("main.view_project", project_id=project_id))
 
 @blueprint.post("/upload")
 def upload_project():

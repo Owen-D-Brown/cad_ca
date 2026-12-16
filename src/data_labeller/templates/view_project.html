@@ -18,36 +18,6 @@
     </div>
 </nav>
 
-{% macro label_table(labels) %}
-{% if labels %}
-<div class="table-responsive">
-    <table class="table table-sm table-hover align-middle mb-0">
-        <thead>
-        <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th>Start</th>
-            <th>End</th>
-            <th>Score</th>
-        </tr>
-        </thead>
-        <tbody>
-        {% for label in labels %}
-        <tr>
-            <td>{{ label.name }}</td>
-            <td><span class="badge text-bg-primary">{{ label.type }}</span></td>
-            <td>{{ label.start }}</td>
-            <td>{{ label.end }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% else %}
-<div class="card-body text-center py-4 text-body-secondary">No labels.</div>
-{% endif %}
-{% endmacro %}
-
 <main class="container">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Project #{{ project.id }}</h1>
@@ -57,7 +27,15 @@
     </div>
 
     <div class="card shadow-sm mb-4">
-        <div class="card-header">Text</div>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Text</span>
+            <form method="post"
+                  action="{{ url_for('main.rescan_project', project_id=project.id) }}"
+                  class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Rescan project</button>
+            </form>
+        </div>
         <div class="card-body">
             <div style="white-space: pre-wrap;">{{ project.content }}</div>
         </div>
@@ -68,7 +46,41 @@
             <span>Potential labels</span>
             <span class="badge text-bg-secondary">{{ project.potential_labels|length }}</span>
         </div>
-        {{ label_table(project.potential_labels) }}
+        {% if project.potential_labels %}
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for label in project.potential_labels %}
+                <tr>
+                    <td>{{ label.name }}</td>
+                    <td><span class="badge text-bg-primary">{{ label.type }}</span></td>
+                    <td>{{ label.start }}</td>
+                    <td>{{ label.end }}</td>
+                    <td class="text-end">
+                        <form method="post"
+                              action="{{ url_for('main.confirm_label', project_id=project.id, label_index=loop.index0) }}"
+                              class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-success">Confirm</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card-body text-center py-4 text-body-secondary">No labels.</div>
+        {% endif %}
     </div>
 
     <div class="card shadow-sm">
@@ -76,7 +88,41 @@
             <span>Confirmed labels</span>
             <span class="badge text-bg-success">{{ project.confirmed_labels|length }}</span>
         </div>
-        {{ label_table(project.confirmed_labels) }}
+        {% if project.confirmed_labels %}
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for label in project.confirmed_labels %}
+                <tr>
+                    <td>{{ label.name }}</td>
+                    <td><span class="badge text-bg-primary">{{ label.type }}</span></td>
+                    <td>{{ label.start }}</td>
+                    <td>{{ label.end }}</td>
+                    <td class="text-end">
+                        <form method="post"
+                              action="{{ url_for('main.delete_label', project_id=project.id, label_index=loop.index0) }}"
+                              class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card-body text-center py-4 text-body-secondary">No labels.</div>
+        {% endif %}
     </div>
 </main>
 

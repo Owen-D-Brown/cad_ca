@@ -42,12 +42,12 @@ def predict(text: str) -> list[dict]:
         if score < 0.7:
             continue
 
-    raw = str(result.get("entity_group"))
-    label = raw.removeprefix("B-").removeprefix("I-").upper()
-    labels.append({
-            "start": int(result["start"]),
-            "end": int(result["end"]),
-            "name": str(result["word"]),
-            "type": LABEL_TYPES.get(label),
-        })
+        raw = str(result.get("entity_group"))
+        label = raw.removeprefix("B-").removeprefix("I-").upper()
+        labels.append({
+                "start": int(result["start"]),
+                "end": int(result["end"]),
+                "name": str(result["word"]),
+                "type": LABEL_TYPES.get(label),
+            })
     return labels

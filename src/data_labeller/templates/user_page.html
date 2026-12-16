@@ -36,6 +36,12 @@
                    href="{{ url_for('main.view_project', project_id=project.id) }}">
                     View project
                 </a>
+                <form method="post" action="{{ url_for('main.delete_project', project_id=project.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        Delete project
+                    </button>
+                </form>
             </div>
         </div>
         {% endfor %}

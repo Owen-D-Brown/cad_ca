@@ -95,6 +95,18 @@ def save_project(user_id: int, content: str, labels: list[dict]):
         db.session.rollback()
         return DbResult(status=DbStatus.FAILED, error="An error has occured please try again later.")
 
+# stoping for a sec, takes project id and labels, gets the project, sets the predicted labels anew, commits
+def update_potential_labels(user_id, project_id, labels):
+    project = get_project(user_id, project_id)
+    project.potential_labels = labels
+
+    try:
+        db.session.commit()
+        return DbResult(status=DbStatus.SUCCESS, project=project)
+    except SQLAlchemyError:
+        db.session.rollback()
+        return DbResult(status=DbStatus.FAILED, error="an error has occurred please try again later.")
+
 def get_projects(user_id: int) -> list[Project]:
     return db.session.scalars(
         select(Project)
@@ -109,3 +121,38 @@ def get_project(user_id: int, project_id: int) -> Project | None:
             Project.user_id == user_id,
             )
     )
+
+def confirm_project_label(user_id, project_id, label_index):
+    project = get_project(user_id, project_id)
+    label = project.potential_labels.pop(label_index)
+    project.confirmed_labels.append(label)
+
+    try:
+        db.session.commit()
+        return DbResult(status=DbStatus.SUCCESS, project=project)
+    except SQLAlchemyError:
+        db.session.rollback()
+        return DbResult(status=DbStatus.FAILED, error="an issue has occured please try again.")
+
+
+def delete_project_label(user_id, project_id, label_index):
+    project = get_project(user_id, project_id)
+    project.confirmed_labels.pop(label_index)
+
+    try:
+        db.session.commit()
+        return DbResult(status=DbStatus.SUCCESS, project=project)
+    except SQLAlchemyError:
+        db.session.rollback()
+        return DbResult(status=DbStatus.FAILED, error="an issue has occurred please try again.")
+
+def delete_project_record(user_id, project_id):
+    project = get_project(user_id, project_id)
+
+    try:
+        db.session.delete(project)
+        db.session.commit()
+        return DbResult(status=DbStatus.SUCCESS)
+    except SQLAlchemyError:
+        db.session.rollback()
+        return DbResult(status=DbStatus.FAILED, error="an issue has occured please try again later")
