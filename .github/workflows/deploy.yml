@@ -55,7 +55,7 @@ jobs:
         run: |
           mkdir -p "$MODEL_PATH"
           cd src
-          python -m pytest tests -v --ignore=tests/test_pw_account_registration            
+          python -m pytest tests -v 
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4

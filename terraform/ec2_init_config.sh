@@ -113,6 +113,7 @@ COGNITO_CLIENT_SECRET=${cognito_client_secret}
 COGNITO_USER_POOL_ID=${cognito_user_pool_id}
 COGNITO_ISSUER=https://cognito-idp.us-east-1.amazonaws.com/${cognito_user_pool_id}
 MODEL_PATH=/opt/cad/models/bert-base-ner
+COGNITO_DOMAIN=${cognito_domain}
 EOF
 
 

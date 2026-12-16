@@ -101,6 +101,7 @@ resource "aws_instance" "ec2-web-server" {
       db_host = aws_db_instance.db_instance.address,
       flask_secret_key = var.flask_secret_key,
       user_db_pass = var.user_db_pass,
+      cognito_domain = "https://${aws_cognito_user_pool_domain.cad-user-pool-domain.domain}.auth.us-east-1.amazoncognito.com"
 
       # At resource creation time - no secrets
       cognito_client_id = aws_cognito_user_pool_client.cad-user-pool-client.id,
