@@ -9,9 +9,21 @@ permissions:
   contents: read
 
 
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: cad
+          POSTGRES_USER: cad_deploy
+          POSTGRES_PASSWORD: cad_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
 
     steps:
       - name: Checkout repository
@@ -26,19 +38,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
 
-    #  - name: Run tests
-     #   env:
-      #    FLASK_SECRET_KEY: "ci-test-only-key"
-       #   COGNITO_CLIENT_ID: "ci-test-client"
-        #  COGNITO_CLIENT_SECRET: "ci-test-secret"
-         # COGNITO_DISCOVERY_URL: "https://invalid.url"
-          #COGNITO_ISSUER: "https://invalid.url"
-          #COGNITO_DOMAIN: "https://invalid.url"
-          #USER_DB_NAME: "cad_deploy"
-      #  run: |
-      #    PYTHONPATH=src pytest -v
-          
+      - name: Run tests
+        env:
+            FLASK_SECRET_KEY: ci-test-only-key
+            COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
+            COGNITO_CLIENT_SECRET: ${{ secrets.COGNITO_CLIENT_SECRET }}
+            COGNITO_ISSUER: ${{ secrets.COGNITO_ISSUER }}
+            COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN }}
+            DB_HOST: localhost
+            DB_NAME: cad
+            USER_DB_NAME: cad_deploy
+            USER_DB_PASSWORD: cad_test_password
+            MODEL_PATH: ${{ github.workspace }}/models/bert-base-ner
+        run: |
+          mkdir -p "$MODEL_PATH"
+          cd src
+          python -m pytest tests -v --ignore=tests/test_pw_account_registration            
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4

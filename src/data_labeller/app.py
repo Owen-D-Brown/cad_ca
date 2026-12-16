@@ -4,7 +4,7 @@ from authlib.integrations.flask_client import OAuth
 from werkzeug.middleware.proxy_fix import ProxyFix
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
-from flask import Flask, Blueprint, render_template, url_for, current_app, redirect, session, request, abort
+from flask import Flask, Blueprint, render_template, url_for, current_app, redirect, session, request, abort, flash
 from sqlalchemy import text
 from data_labeller.db import db
 from data_labeller.ner.download_model import download_ner_model
@@ -107,8 +107,12 @@ def get_user_page():
 @blueprint.get("/logout")
 def logout():
     session.clear()
-    return redirect(url_for("main.get_landing_page"))
-
+    logout_uri = url_for("main.get_landing_page", _external=True)
+    return redirect(
+        f'{os.environ["COGNITO_DOMAIN"]}/logout'
+        f'?client_id={os.environ["COGNITO_CLIENT_ID"]}'
+        f'&logout_uri={logout_uri}'
+    )
 @blueprint.get("/projects/<int:project_id>")
 def view_project(project_id):
     user = session.get("user")
@@ -202,12 +206,11 @@ def upload_project():
     result = save_project(user_id, content, labels)
     if result.status is DbStatus.FAILED:
         return "upload failed", 500
-
     return redirect(url_for("main.get_user_page"))
 
 @blueprint.app_errorhandler(413)
 def too_large(error):
-    pass
+    return "File too large", 413
 
 if __name__ == "__main__":
-    create_application().run(debug=False)
+    create_application().run(debug=True)

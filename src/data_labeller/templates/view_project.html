@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CAD — Project #{{ project.id }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-body-tertiary">
@@ -22,7 +23,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 mb-0">Project #{{ project.id }}</h1>
         <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.get_user_page') }}">
-            Back to projects
+            <i class="bi bi-box-arrow-left"></i> Back to projects
         </a>
     </div>
 
@@ -33,11 +34,11 @@
                   action="{{ url_for('main.rescan_project', project_id=project.id) }}"
                   class="m-0">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm btn-outline-primary">Rescan project</button>
+                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Rescan project</button>
             </form>
         </div>
         <div class="card-body">
-            <div style="white-space: pre-wrap;">{{ project.content }}</div>
+            <div id="project-text" style="white-space: pre-wrap;">{{ project.content }}</div>
         </div>
     </div>
 
@@ -60,9 +61,11 @@
                 </thead>
                 <tbody>
                 {% for label in project.potential_labels %}
-                <tr>
+                <tr class="label-row" data-start="{{ label.start }}" data-end="{{ label.end }}">
                     <td>{{ label.name }}</td>
-                    <td><span class="badge text-bg-primary">{{ label.type }}</span></td>
+                    <td>{% set colours = {"person": "text-bg-primary", "organisation": "text-bg-success", "location": "text-bg-warning", "miscellaneous": "text-bg-info"} %}
+                        <span class="badge {{ colours.get(label.type, 'text-bg-secondary') }}">{{ label.type }}</span>
+                    </td>
                     <td>{{ label.start }}</td>
                     <td>{{ label.end }}</td>
                     <td class="text-end">
@@ -70,7 +73,7 @@
                               action="{{ url_for('main.confirm_label', project_id=project.id, label_index=loop.index0) }}"
                               class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-success">Confirm</button>
+                            <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-check2"></i> Confirm</button>
                         </form>
                     </td>
                 </tr>
@@ -102,9 +105,11 @@
                 </thead>
                 <tbody>
                 {% for label in project.confirmed_labels %}
-                <tr>
+                <tr class="label-row" data-start="{{ label.start }}" data-end="{{ label.end }}">
                     <td>{{ label.name }}</td>
-                    <td><span class="badge text-bg-primary">{{ label.type }}</span></td>
+                    <td>{% set colours = {"person": "text-bg-primary", "organisation": "text-bg-success", "location": "text-bg-warning", "miscellaneous": "text-bg-info"} %}
+                        <span class="badge {{ colours.get(label.type, 'text-bg-secondary') }}">{{ label.type }}</span>
+                    </td>
                     <td>{{ label.start }}</td>
                     <td>{{ label.end }}</td>
                     <td class="text-end">
@@ -112,7 +117,7 @@
                               action="{{ url_for('main.delete_label', project_id=project.id, label_index=loop.index0) }}"
                               class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Delete</button>
                         </form>
                     </td>
                 </tr>
@@ -128,4 +133,26 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
+<script>
+    const textEl = document.getElementById("project-text");
+    const originalText = textEl.textContent;
+
+    document.querySelectorAll(".label-row").forEach((row) => {
+        row.addEventListener("mouseenter", () => {
+            const start = Number(row.dataset.start);
+            const end = Number(row.dataset.end);
+            const mark = document.createElement("mark");
+            mark.textContent = originalText.slice(start, end);
+            textEl.replaceChildren(
+                originalText.slice(0, start),
+                mark,
+                originalText.slice(end)
+            );
+        });
+
+        row.addEventListener("mouseleave", () => {
+            textEl.textContent = originalText;
+        });
+    });
+</script>
 </html>
