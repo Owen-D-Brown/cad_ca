@@ -37,7 +37,6 @@ def create_application():
     )
     app.config["SQLALCHEMY_DATABASE_URI"] = database_url
     db.init_app(app)
-
     create_tables(app)
 
     oauth = OAuth(app)
